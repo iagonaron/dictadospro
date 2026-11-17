@@ -7325,8 +7325,10 @@ const DSgen = (function(){
         const sF=new VF.Stave(x, yF, w);
         if(mi===0){
           sG.addClef('treble'); sF.addClef('bass');
-          sG.addKeySignature(D.keySig); sF.addKeySignature(D.keySig);
-          if(sys0){ sG.addTimeSignature(D.ts); sF.addTimeSignature(D.ts); }
+          /* (17-nov-2026, Iago: «ya te viene dada la tonalidad y el compás… spoilers masivos») el alumno solo ve la armadura y
+             el compás cuando los revela (o con la solución); Iago en el editor los ve siempre. */
+          if((GP_EDITING || fullRevealed || keyRevealed) && D.keySig && D.keySig!=='C'){ sG.addKeySignature(D.keySig); sF.addKeySignature(D.keySig); }
+          if(sys0 && (GP_EDITING || fullRevealed || tsRevealed)){ sG.addTimeSignature(D.ts); sF.addTimeSignature(D.ts); }
         }
         // doble barra final en el último compás del segundo sistema
         if(mBase===4 && mi===3){ try{ sG.setEndBarType(VF.Barline.type.END); sF.setEndBarType(VF.Barline.type.END); }catch(e){} }
@@ -7417,7 +7419,7 @@ const DSgen = (function(){
     try{
       ctx.save(); ctx.setFillStyle('#d4af37');
       ctx.setFont('Helvetica Neue, Helvetica, Arial', 13, 'bold');
-      ctx.fillText(D.shortKey||'', startX+2, 16);
+      if(GP_EDITING || fullRevealed || keyRevealed) ctx.fillText(D.shortKey||'', startX+2, 16);
       ctx.restore();
     }catch(e){}
   }
@@ -8538,6 +8540,10 @@ const DSgen = (function(){
   // rango de armaduras del selector según curso
   function courseArmRange(){
     const curso = window.DS_ACTIVE_COURSE||'';
+    /* (17-nov-2026, Iago) en profesional la rueda de armadura solo llegaba a 1 alteración: «hasta 5 sin fallo… o al menos
+       todas las que pueda abarcar». Ahora de 5♭ a 5♯ (o más, si el curso tuviera tonalidades con más). */
+    const cc = window.DS_COURSE_CFG;
+    if(cc && cc.isGP){ const m=Math.min(7, Math.max(5, cc.maxAcc!=null?cc.maxAcc:5)); const r=[]; for(let n=-m;n<=m;n++) r.push(n); return r; }
     if(curso==='ge4') return [-2,-1,0,1,2];   // hasta 2 alteraciones
     return [-1,0,1];                          // ge3: hasta 1 alteración
   }
@@ -8642,9 +8648,10 @@ const DSgen = (function(){
     // texto: nº máximo de alteraciones del curso
     const avail=document.getElementById('keyAvailTxt');
     if(avail){
-      const maxAlt=courseArmRange().reduce((m,n)=>Math.max(m,Math.abs(n)),0);
+      const _cc=window.DS_COURSE_CFG;
+      const maxAlt=(_cc && _cc.isGP && _cc.maxAcc!=null) ? _cc.maxAcc : courseArmRange().reduce((m,n)=>Math.max(m,Math.abs(n)),0);
       avail.textContent = maxAlt===0 ? 'Sin alteraciones'
-        : 'Tonalidades de hasta '+maxAlt+' alteración'+(maxAlt>1?'es':'');
+        : 'Tonalidades de hasta '+maxAlt+(maxAlt>1?' alteraciones':' alteración');
     }
     // rueda de armadura (no para ge2)
     const armBlock=document.getElementById('armWheelBlock');
