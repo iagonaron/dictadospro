@@ -8791,7 +8791,8 @@ const DSgen = (function(){
     if(dtIni) dtAcaba(currentPlayingIdx);
     if(dtFin){ dtCuenta+=Math.min(Date.now()-dtFin, dtKind==='ref'?DT_TOPE_REF_MS:DT_TOPE_MS); dtFin=0; }
     const seg=Math.round(dtCuenta/1000); window.__DICT_SEG=seg;
-    if(seg<DT_MIN_SEG) return;
+    /* (26-nov-2026, 16:43, Iago) «que haya que escuchar mínimo hasta una vez la frase 2… a partir de ahí ya te sume» */
+    if(seg<DT_MIN_SEG || !((used['fr2']||0)>=1)) return;
     dtEnviado=true;
     const c=window.DS_ACTIVE_COURSE||'', grado=(c==='gp1'||c==='gp2')?'gp':'ge', cuenta=dtLeeCuenta(grado);
     if(!cuenta) return;
